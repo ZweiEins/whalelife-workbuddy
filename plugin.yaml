@@ -1,6 +1,6 @@
 id: buddy-credits
 name: WorkBuddy
 description: 查看 WorkBuddy 国内版/国际版账号的积分余额、积分包到期、消耗走势与按模型明细、反代状态、模型清单与每日签到（可定时），也能起停反代
-version: 0.1.14
+version: 0.1.16
 apiVersion: "1.0.0"
 depends: [web, tools]

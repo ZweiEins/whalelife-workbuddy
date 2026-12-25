@@ -665,8 +665,8 @@ async function startRelay(account: any, index: number) {
   const intl = isIntl(account);
   if (!intl && (!home || !existsSync(home))) return { ok: false, port, error: "找不到这个号的 waygate 目录（" + (home || "空") + "）" };
   const { log } = intl
-    ? spawnNode([intlScript("wb-proxy.mjs"), "serve", "--port", String(port)], intlEnv(account), "relay-" + port)
-    : spawnWb(["--port", String(port), "--verbose"], home, "relay-" + port);
+    ? spawnNode([intlScript("wb-proxy.mjs"), "serve", "--port", String(port)], intlEnv(account), "relay-" + port, false, true)
+    : spawnWb(["--port", String(port), "--verbose"], home, "relay-" + port, false, true);
   for (let i = 0; i < 24; i++) {
     await sleep(250);
     if (await probePort(port)) {
@@ -742,7 +742,7 @@ function wbEntry() {
  *   管道在父进程退出时会断，wb 再写日志就 EPIPE 崩掉；文件句柄不依赖父进程，
  *   插件重载、宿主重启都不影响已经在跑的反代。
  */
-function spawnWb(args: string[], home: string, logName: string, fresh = false) {
+function spawnWb(args: string[], home: string, logName: string, fresh = false, detach = false) {
   mkdirSync(LOG_DIR, { recursive: true });
   const log = join(LOG_DIR, safeName(logName) + ".log");
   if (fresh) {
@@ -755,10 +755,11 @@ function spawnWb(args: string[], home: string, logName: string, fresh = false) {
   const fd = openSync(log, "a");
   const entry = wbEntry();
   const env = { ...process.env, WAYGATE_HOME: home };
-  const opts: any = { windowsHide: true, stdio: ["ignore", fd, fd], env };
+  const opts: any = { windowsHide: true, stdio: ["ignore", fd, fd], env, ...(detach ? { detached: true } : {}) };
   const child = entry
     ? spawn(process.execPath, [entry, ...args], opts)
     : spawn("cmd.exe", ["/c", "wb", ...args], opts);
+  if (detach) child.unref();
   child.on("error", () => {});
   try {
     closeSync(fd);
@@ -773,7 +774,7 @@ function intlEnv(account: any) {
   return { WB_AUTH_FILE: String(account?.credentialPath || "") || INTL_AUTH };
 }
 /** 跑一个后台 node 进程（用 spawnNode 起反代/登录时不用 wb） */
-function spawnNode(args: string[], env: Record<string, string>, logName: string, fresh = false) {
+function spawnNode(args: string[], env: Record<string, string>, logName: string, fresh = false, detach = false) {
   mkdirSync(LOG_DIR, { recursive: true });
   const log = join(LOG_DIR, safeName(logName) + ".log");
   if (fresh) {
@@ -784,8 +785,9 @@ function spawnNode(args: string[], env: Record<string, string>, logName: string,
     shrinkLog(log);
   }
   const fd = openSync(log, "a");
-  const opts: any = { windowsHide: true, stdio: ["ignore", fd, fd], env: { ...process.env, ...env } };
+  const opts: any = { windowsHide: true, stdio: ["ignore", fd, fd], env: { ...process.env, ...env }, ...(detach ? { detached: true } : {}) };
   const child = spawn(process.execPath, args, opts);
+  if (detach) child.unref();
   child.on("error", () => {});
   try {
     closeSync(fd);
@@ -906,9 +908,9 @@ async function healRelays() {
       }
       try {
         if (isIntl(a)) {
-          spawnNode([intlScript("wb-proxy.mjs"), "serve", "--port", String(port)], intlEnv(a), "relay-" + port);
+          spawnNode([intlScript("wb-proxy.mjs"), "serve", "--port", String(port)], intlEnv(a), "relay-" + port, false, true);
         } else {
-          spawnWb(["--port", String(port), "--verbose"], String(a.home || accountHome(a)), "relay-" + port);
+          spawnWb(["--port", String(port), "--verbose"], String(a.home || accountHome(a)), "relay-" + port, false, true);
         }
         healed.push(a.id + ":" + port);
       } catch {}

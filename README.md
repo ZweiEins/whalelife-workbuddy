@@ -126,6 +126,13 @@ node tools/pack.mjs                # 打 release 包 + 对比作者 0.3.0 的 PR
 
 ## 更新
 
+### 0.1.16
+
+- **修「聊到一半就中断」**：反代子进程（`wb` / `wb-proxy.mjs`）之前是普通 `spawn` 起的，Windows 上父进程被结束（插件 reload、宿主重启）会连它一起带走。reload 那一两秒里 8786/8377 没人听，WL 正在发的那次模型请求就失败，界面报「无法连接模型服务，请检查 API 地址、代理和网络」。
+  - 现在起反代时带 `detached: true` + `unref()`（`windowsHide` 照旧），子进程不再挂在插件进程下面，reload 打断不了它。实测：reload 前后每 120ms 探一次端口，8377/8786 全程没掉；reload 期间发起的流式请求（国际版 deepseek flash，1200 字）827 个 chunk 收完不断。
+  - 仍然保持 `windowsHide: true`，detached 实测没新开控制台窗口（conhost 数量不变、主窗口句柄 0）。
+  - `healRelays` 自愈和「启动反代」按钮都走这条路径；登录进程（`wb login`）还是原来的普通方式——它要监听 child 的 close 事件，不需要活过 reload。
+
 ### 0.1.14
 
 - **定时签到**：积分页顶栏下面多一行「自动签到 + 时间」，存进 `data/config.json` 的 `autoCheckin`（默认开、08:00）。插件每分钟看一眼，到点且今天没签过就跑一遍所有带凭证的号；缓存里今天都显示已签时记「跳过」而不重复请求；失败隔 30 分钟再试。上次结果（日期 + 每号结果）存在 `data/checkin.json` 的 `auto`，页面直接显示。
