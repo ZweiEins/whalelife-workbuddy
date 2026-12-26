@@ -99,7 +99,17 @@ checkin.bat             :: 只签到
 
 端口从 8786 起顺排；**被别的程序占着的端口会跳过并打印 PID 和进程名，不会误杀**；只有确认命令行里带 `waygate` 的进程才会被结束。
 
-## 5. 说明
+## 5. 其他平台（千问办公 / Qoder / MiniMax）要另外装的东西
+
+这三家不是这个积分面板自带的，面板只读它们在本机的登录态；要用得先装下面这些：
+
+- **千问办公**：需要 [magpie](https://github.com/yetone/magpie) 和社区插件 [magpie-plugin-qwenwork](https://github.com/harwinvoid/magpie-plugin-qwenwork)。本机 magpie 装在 `G:\麻雀\magpie`，插件在 `G:\麻雀\plugins\qwenwork`。装插件：`magpie plugin add G:\麻雀\plugins\qwenwork`，再 `magpie plugin login qwenwork` 走设备码授权；登录态写在 `~/.config/magpie/plugin-auth.json` 的 `qwenwork` 里。用千问模型时 **magpie 和 qwenwork 插件都要开着**（网关 `http://127.0.0.1:3425/v1`），关掉后登录态没人续、额度读不到、模型也调不了。
+- **Qoder（Qoder CN）**：`npm i -g waygate-qoder`，然后 `qoc login` 设备授权登录，凭证在 `~/.waygate/qoc/credential.json`。
+- **MiniMax（MiniMax Code）**：`npm i -g waygate-mmcode`，然后 `mmcode login` 设备授权登录，凭证在 `~/.waygate/mmcode/credential.json`。MiniMax 同一账号同时只有一个有效会话，给它用专用账号，别再拿这个号登官方客户端。
+
+面板里的三家账号卡有「重新登录」按钮，点了会跑上面这些命令并把授权链接显示在卡片里。签到在积分页顶部「签到（全部）」按钮，跟定时签到一起走。
+
+## 6. 说明
 
 - 积分接口走 WorkBuddy 网页登录态，不是官方公开 API，官方升级后可能失效；失效时页面上会显示错误。
 - 凭证只在本机被读取，积分查询请求直接发给腾讯官方接口，不经过第三方。

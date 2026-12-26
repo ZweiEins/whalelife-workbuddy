@@ -42,6 +42,20 @@
   ```
   装了反代之后在 WL 里加一个 `openai-compatible` provider 指向它的 `http://127.0.0.1:8786/v1` 就能当模型用。插件只读这些凭证，不修改它们；凭证续期由 waygate-workbuddy 自己负责，所以请让 `wb` 保持运行。
 
+## 其他平台（千问办公 / Qoder / MiniMax）
+
+积分页除了 WorkBuddy 的号卡，还会有千问办公、Qoder、MiniMax 三张平台卡；账号、模型、消耗三个页签也各带它们一块。这块的数据都来自本机已有的登录态，**插件自己不负责登录、也不起反代**，凭证过期了要去对应的工具里重新登录。
+
+- **千问办公（QwenWork）**：**必须借助别人的插件和网关才能用**，本插件只读它的登录态和额度，不自己接千问。
+  - 网关本体是 [magpie](https://github.com/yetone/magpie)（本机装在 `G:\麻雀\magpie`，配置在 `~/.config/magpie/`）。
+  - 千问这一路靠社区插件 [magpie-plugin-qwenwork](https://github.com/harwinvoid/magpie-plugin-qwenwork)，本机在 `G:\麻雀\plugins\qwenwork`。装插件：`magpie plugin add G:\麻雀\plugins\qwenwork`，再 `magpie plugin login qwenwork` 走设备码授权；登录态写在 `~/.config/magpie/plugin-auth.json` 的 `qwenwork` 里。
+  - 使用千问模型要让 **magpie 和 qwenwork 插件都开着**（网关 `http://127.0.0.1:3425/v1`）；关掉后登录态没人续，面板读不到额度，模型也调不了。
+  - 面板读额度走 `https://gateway.qwenwork.cn/api/v1/adapter/user/account-context`。千问的签到接口目前 404，卡上会写「签到接口未开放」，要签到请到千问客户端里手动签。
+- **Qoder（Qoder CN）**：靠 [waygate-qoder](https://github.com/zhanghaojie513/waygate-qoder)（`npm i -g waygate-qoder`，命令 `qoc`）。`qoc login` 浏览器设备授权登录，凭证在 `~/.waygate/qoc/credential.json`；面板读 `openapi.qoder.com.cn` 的 `/sash/api/v2/me/usage` 和活动接口，模型清单优先用 `qoc models`（免费档目前解析出 0 个，面板会如实写出来）。签到活动现在免费账号领不到，会显示「当前没有可领取的活动」，需要 Pro 试用或付费订阅。
+- **MiniMax（MiniMax Code）**：靠 [waygate-mmcode](https://github.com/zhanghaojie513/waygate-mmcode)（`npm i -g waygate-mmcode`，命令 `mmcode`）。`mmcode login` 浏览器设备授权登录，凭证在 `~/.waygate/mmcode/credential.json`；面板读 `agent.minimax.cn` 的 `get_membership_info` 和 `credit/details`，模型清单来自 `mmcode models` + `model_display` 的可用状态。每日签到领积分（400，连签第 4、7 天各 1000），积分 30 天有效，只限 MiniMax Code 里用；免费积分目前能选 `MiniMax-M3`、`MiniMax-M3.1-Flash`，另外两个要订阅或买积分。**注意同一账号同时只有一个有效会话**：给 mmcode 用专用账号，别再用它登官方客户端，不然会被踢下线。
+
+> 这三家和 WorkBuddy 不一样：面板上的「令牌到期」是 access token 的到期时间，带刷新令牌的会自动续期，不用每天重登；只有显示「没有刷新令牌」或者持续报登录态过期，才需要回去重跑一次登录命令。
+
 ## 安装
 
 ### 一键脚本（包里自带）
@@ -125,6 +139,14 @@ node tools/pack.mjs                # 打 release 包 + 对比作者 0.3.0 的 PR
 定位顺序是 `<WL>/core` → 更新器里 `active` 的版本 → 最新发布目录，先认正在跑的工作区；作者原版在本机 `state.json` 的 `active` 为 `null` 时会去改没在用的 `releases/0.1.6`。
 
 ## 更新
+
+### 0.1.15
+
+- 积分页多了三张平台卡：**千问办公、Qoder、MiniMax**。每张卡跟号卡同一套结构：顶部光溜的摘要、可用积分、令牌到期（自动续期）、签到状态、按「包」排的积分明细；按钮收进顶部「签到（全部）」，跟定时签到一起也会带这三家。
+- 顶部合计改成**跨平台总分**（含三家的积分），后面跟一行分平台明细；三家的数字不参与 WorkBuddy 的走势、提醒线和到期统计。
+- 账号、模型、消耗三个页签也各加了三家的只读卡片：账号页有凭证路径、uid、令牌到期（含刷新令牌提示）、签到状态，以及「重新登录 / 签到 / 标签 / 存」；模型页列三家的模型清单和可用状态（Qoder 免费档清单解析出 0 个会如实写）；消耗页 Qoder 有近 7 天柱状图和累计消耗，MiniMax 是积分批次账本，千问只有余额（上游不给按天/按模型明细）。
+- 千问办公必须配合 [magpie](https://github.com/yetone/magpie) 和 [magpie-plugin-qwenwork](https://github.com/harwinvoid/magpie-plugin-qwenwork) 才能用（见「其他平台」一节）；Qoder 靠 [waygate-qoder](https://github.com/zhanghaojie513/waygate-qoder)，MiniMax 靠 [waygate-mmcode](https://github.com/zhanghaojie513/waygate-mmcode)。
+- 三家当前状态：Qoder 免费档 0 分、没有可领的签到活动；MiniMax 免费 400 分、每日签到 400；千问 2989 分、签到接口 404 未开放。
 
 ### 0.1.14
 
